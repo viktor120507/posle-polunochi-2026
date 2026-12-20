@@ -17,7 +17,7 @@
  if(!/^[A-Za-z0-9_-]{43}$/.test(fragment)){info.textContent=incomplete;return}
  if(!globalThis.crypto?.subtle){info.textContent='Открой полную ссылку в Safari, Chrome или Firefox через HTTPS.';return}
  try {
-  const res=await fetch('./story.bin',{credentials:'omit',referrerPolicy:'no-referrer'});
+  const res=await fetch('./story.bin',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer'});
   if(!res.ok)throw new Error('offline');
   const bytes=new Uint8Array(await res.arrayBuffer());
   const raw=Uint8Array.from(atob(fragment.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0));
