@@ -6,8 +6,18 @@
 <title>После полуночи · 2026</title>
 <style>
 *{box-sizing:border-box}body{margin:0;display:grid;place-items:center;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at top,#1d2e50,transparent 65%),#060913;color:#fff5e8;font:16px/1.5 system-ui,sans-serif;text-align:center}main{width:min(86vw,480px)}h1{font:italic 400 clamp(34px,7vw,48px) Georgia,serif;letter-spacing:-.04em;margin:12px 0}i{font:26px Georgia;color:#ffd5a5}p{color:#e8e4dd}button{cursor:pointer;border:1px solid #ffe9c940;background:#fff1;border-radius:40px;padding:12px 24px;font:inherit;color:inherit}
+body{background:radial-gradient(ellipse at 20% 36%,#162c51,transparent 60%),radial-gradient(ellipse at 85% 50%,#382331,transparent 64%),#050818}
+#status{font-size:14px;font-weight:400;color:#eee1d2c9;letter-spacing:.02em}
+.night{margin:auto;width:205px;height:55px;position:relative}
+.night i{position:absolute;top:15px;left:20%;color:#d7ecff;text-shadow:0 0 5px #a8d5ff,0 0 13px #489cff,0 0 31px #78b6ff;animation:across 3.6s ease-in-out alternate infinite}
+.night i+i{color:#fff0d4;text-shadow:0 0 5px #ffd6a8,0 0 13px #ff8948,0 0 31px #ffb678;animation-direction:alternate-reverse;left:auto;right:20%}
+@keyframes across{from{transform:translate(-49px,5px)}50%{transform:translate(53px,-15px)}to{transform:translate(148px,5px)}}
+.night i+i{left:20%;right:auto;animation-delay:-.58s}
+#track{width:164px;height:2px;overflow:hidden;margin:26px auto;background:#ffffff18}
+#loaded{display:block;height:100%;background:linear-gradient(90deg,#9bceff,#ffd598);transform:scaleX(0);transform-origin:left;transition:transform .27s}
+@media(prefers-reduced-motion:reduce){.night i,.night i+i{animation:none;left:35%}.night i+i{left:55%}#loaded{transition:none}}
 </style>
-<main><i>✦</i><h1>После полуночи</h1><p id="status" role="status">Открываем историю…</p><button hidden onclick="location.reload()">Повторить</button><noscript>Для просмотра включите JavaScript.</noscript></main>
+<main><div class="night" aria-hidden="true"><i>✦</i><i>✦</i></div><h1>После полуночи</h1><p id="status" role="status">Открываем историю…</p><div id="track" hidden><b id="loaded"></b></div><button hidden onclick="location.reload()">Повторить</button><noscript>Для просмотра включите JavaScript.</noscript></main>
 <script>
 (async function(){
  const info=document.querySelector('#status');
@@ -19,12 +29,25 @@
  try {
   const res=await fetch('./story.bin',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer'});
   if(!res.ok)throw new Error('offline');
-  const bytes=new Uint8Array(await res.arrayBuffer());
+  let bytes;
+  const length=Number(res.headers.get('Content-Length'));
+  if(res.body&&length>0&&length<30000000&&!res.headers.get('Content-Encoding')){
+    const reader=res.body.getReader(),bar=document.querySelector('#loaded');
+    document.querySelector('#track').hidden=false;
+    bytes=new Uint8Array(length);let offset=0;
+    while(true){
+     const part=await reader.read();if(part.done)break;
+     bytes.set(part.value,offset);offset+=part.value.length;
+     bar.style.transform='scaleX('+offset/length+')';
+    }
+    if(offset!==length)throw new Error('incomplete');
+  }else bytes=new Uint8Array(await res.arrayBuffer());
   const raw=Uint8Array.from(atob(fragment.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0));
   const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
   const html=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
   document.open();document.write(new TextDecoder().decode(html));document.close();
  } catch(err) {
+  document.querySelector('#track').hidden=true;
   info.textContent=err.name==='OperationError'?incomplete:'История не загрузилась. Проверь соединение и попробуй ещё раз.';
   document.querySelector('button').hidden=false
  }
